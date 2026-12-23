@@ -2,6 +2,7 @@ package com.queenodds.model;
 
 import lombok.Data;
 import lombok.NoArgsConstructor;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -32,10 +33,39 @@ public class Board {
     }
 
     public void setDefaultBoard() {
-        // TODO: Create all pieces and place them in standard starting positions
-        // - White: pawns on rank 2, other pieces on rank 1
-        // - Black: pawns on rank 7, other pieces on rank 8
-        // Store references in pieces map (position string → Piece)
+        pieces.clear();
+
+        // White back rank (rank 1)
+        pieces.put("a1", new Rook(true, "a1"));
+        pieces.put("b1", new Knight(true, "b1"));
+        pieces.put("c1", new Bishop(true, "c1"));
+        pieces.put("d1", new Queen(true, "d1"));
+        pieces.put("e1", new King(true, "e1"));
+        pieces.put("f1", new Bishop(true, "f1"));
+        pieces.put("g1", new Knight(true, "g1"));
+        pieces.put("h1", new Rook(true, "h1"));
+
+        // White pawns (rank 2)
+        for (int x = 0; x < 8; x++) {
+            String position = new Coordinate(x, 1).toNotation();
+            pieces.put(position, new Pawn(true, position));
+        }
+
+        // Black pawns (rank 7)
+        for (int x = 0; x < 8; x++) {
+            String position = new Coordinate(x, 6).toNotation();
+            pieces.put(position, new Pawn(false, position));
+        }
+
+        // Black back rank (rank 8)
+        pieces.put("a8", new Rook(false, "a8"));
+        pieces.put("b8", new Knight(false, "b8"));
+        pieces.put("c8", new Bishop(false, "c8"));
+        pieces.put("d8", new Queen(false, "d8"));
+        pieces.put("e8", new King(false, "e8"));
+        pieces.put("f8", new Bishop(false, "f8"));
+        pieces.put("g8", new Knight(false, "g8"));
+        pieces.put("h8", new Rook(false, "h8"));
     }
 
     public boolean attemptMove(String fromPosition, String toPosition, boolean isWhiteMoving) {
@@ -58,12 +88,148 @@ public class Board {
     }
 
     private void makeMove(String fromPosition, String toPosition) {
-        // TODO: Execute a legal move - update board, history, turn, game state
+        Piece movingPiece = getPieceAt(fromPosition);
+        if (movingPiece == null) {
+            return;
+        }
+
+        // 1. Handle special moves first (before updating position)
+        boolean isPromotion = false;
+        PieceType promotionType = null;
+
+        // Check for pawn promotion
+        if (movingPiece.getType() == PieceType.PAWN) {
+            Coordinate dest = Coordinate.fromNotation(toPosition);
+            int promotionRank = movingPiece.isWhite() ? 7 : 0;
+            if (dest != null && dest.getY() == promotionRank) {
+                isPromotion = true;
+                // Extract promotion piece from legal moves notation (e.g., "e8=Q" or "exd8=Q")
+                List<String> legalMoves = movingPiece.getLegalMoves(this);
+                for (String move : legalMoves) {
+                    if (move.contains(toPosition) && move.contains("=")) {
+                        char promotedChar = move.charAt(move.length() - 1);
+                        promotionType = switch (promotedChar) {
+                            case 'Q' -> PieceType.QUEEN;
+                            case 'R' -> PieceType.ROOK;
+                            case 'B' -> PieceType.BISHOP;
+                            case 'N' -> PieceType.KNIGHT;
+                            default -> null;
+                        };
+                        break;
+                    }
+                }
+            }
+        }
+
+        // Check for castling
+        boolean isCastling = false;
+        Rook castlingRook = null;
+        String rookFromPosition = null;
+        String rookToPosition = null;
+
+        if (movingPiece.getType() == PieceType.KING) {
+            Coordinate from = Coordinate.fromNotation(fromPosition);
+            Coordinate to = Coordinate.fromNotation(toPosition);
+            if (from != null && to != null && Math.abs(to.getX() - from.getX()) == 2) {
+                isCastling = true;
+                int rank = from.getY();
+
+                if (to.getX() > from.getX()) {
+                    // Kingside castling
+                    rookFromPosition = new Coordinate(7, rank).toNotation();
+                    rookToPosition = new Coordinate(5, rank).toNotation();
+                } else {
+                    // Queenside castling
+                    rookFromPosition = new Coordinate(0, rank).toNotation();
+                    rookToPosition = new Coordinate(3, rank).toNotation();
+                }
+
+                castlingRook = (Rook) getPieceAt(rookFromPosition);
+            }
+        }
+
+        // Check for en passant
+        boolean isEnPassant = false;
+        String capturedPawnPosition = null;
+        if (movingPiece.getType() == PieceType.PAWN) {
+            Coordinate from = Coordinate.fromNotation(fromPosition);
+            Coordinate to = Coordinate.fromNotation(toPosition);
+            if (from != null && to != null && Math.abs(to.getX() - from.getX()) == 1) {
+                if (isEmptySquare(toPosition)) {
+                    isEnPassant = true;
+                    capturedPawnPosition = new Coordinate(to.getX(), from.getY()).toNotation();
+                }
+            }
+        }
+
+        // 2. Handle captures (before updating position)
+        Piece capturedPiece = getPieceAt(toPosition);
+        PieceType capturedPieceType = capturedPiece != null ? capturedPiece.getType() : null;
+
+        if (isEnPassant && capturedPawnPosition != null) {
+            capturedPiece = getPieceAt(capturedPawnPosition);
+            capturedPieceType = capturedPiece != null ? capturedPiece.getType() : null;
+            if (capturedPiece != null) {
+                capturedPiece.capture();
+                pieces.remove(capturedPawnPosition);
+            }
+        } else if (capturedPiece != null) {
+            capturedPiece.capture();
+            pieces.remove(toPosition);
+        }
+
         // 1. Update piece position
-        // 2. Handle captures (if piece at toPosition)
+        pieces.remove(fromPosition);
+        movingPiece.moveTo(toPosition);
+        pieces.put(toPosition, movingPiece);
+
+        // Set hasMovedEver for king and rook
+        if (movingPiece instanceof King) {
+            ((King) movingPiece).setMovedEver();
+        } else if (movingPiece instanceof Rook) {
+            ((Rook) movingPiece).setMovedEver();
+        }
+
+        // Handle castling rook move
+        if (isCastling && castlingRook != null) {
+            pieces.remove(rookFromPosition);
+            castlingRook.moveTo(rookToPosition);
+            castlingRook.setMovedEver();
+            pieces.put(rookToPosition, castlingRook);
+        }
+
+        // Handle pawn promotion
+        if (isPromotion && promotionType != null) {
+            Piece promotedPiece = switch (promotionType) {
+                case QUEEN -> new Queen(movingPiece.isWhite(), toPosition);
+                case ROOK -> new Rook(movingPiece.isWhite(), toPosition);
+                case BISHOP -> new Bishop(movingPiece.isWhite(), toPosition);
+                case KNIGHT -> new Knight(movingPiece.isWhite(), toPosition);
+                default -> null;
+            };
+            if (promotedPiece != null) {
+                pieces.put(toPosition, promotedPiece);
+            }
+        }
+
         // 3. Add move to doubly linked list (record in algebraic notation)
+        Move newMove = new Move(toPosition, fromPosition, toPosition, movingPiece.getType());
+        newMove.setCapturedPiece(capturedPieceType);
+
+        if (currentMove != null) {
+            currentMove.setNext(newMove);
+            newMove.setPrevious(currentMove);
+        } else {
+            moveHistory = newMove;
+        }
+
+        currentMove = newMove;
+
         // 4. Switch turns
-        // 5. Update game state (check for check/checkmate/stalemate)
+        isWhiteTurn = !isWhiteTurn;
+
+        // 5. Update game state (for the player whose turn it now is)
+        gameState = getGameState(isWhiteTurn);
     }
 
     public boolean isLegalMove(String fromPosition, String toPosition, boolean isWhiteMoving) {
@@ -99,22 +265,38 @@ public class Board {
     }
 
     private boolean isCheck(boolean forWhite) {
-        // TODO: Determine if a player's king is currently under attack
-        // 1. Find the king for this color
-        // 2. Check if any opponent piece can capture it (using canCapture)
-        // 3. Return true if king is under attack
-        return false;
+        // Find the king for this color
+        King king = null;
+        for (Piece piece : pieces.values()) {
+            if (piece.getType() == PieceType.KING && piece.isWhite() == forWhite) {
+                king = (King) piece;
+                break;
+            }
+        }
+
+        if (king == null || king.getPosition() == null) {
+            return false; // No king found or king is captured (shouldn't happen)
+        }
+
+        // Check if opponent can attack the king's position
+        return isSquareAttacked(king.getPosition(), !forWhite);
     }
 
     public List<String> getLegalMovesForPlayer(boolean isWhite) {
-        // TODO: Get all legal moves available to a player this turn
-        // 1. Find all pieces of this color in pieces map
-        // 2. For each piece:
-        //    - Check if isPinned()
-        //    - If pinned: skip (no legal moves)
-        //    - If not pinned: add piece.getLegalMoves(this) to list
-        // 3. Return combined list of all legal moves
-        return List.of();
+        List<String> allLegalMoves = new ArrayList<>();
+
+        for (Piece piece : pieces.values()) {
+            // Only include pieces of the specified color
+            if (piece.isWhite() == isWhite) {
+                // Check if piece is pinned
+                if (!isPinned(piece, isWhite)) {
+                    // Add all legal moves for this piece
+                    allLegalMoves.addAll(piece.getLegalMoves(this));
+                }
+            }
+        }
+
+        return allLegalMoves;
     }
 
     public List<String> getLegalMovesForPiece(Piece piece) {
