@@ -13,6 +13,7 @@ const Board = () => {
     'a8': '♖', 'b8': '♘', 'c8': '♗', 'd8': '♕', 'e8': '♔', 'f8': '♗', 'g8': '♘', 'h8': '♖',
   });
 
+  const [selectedPiece, setSelectedPiece] = useState(null);
   const [promotionState, setPromotionState] = useState(null);
 
   const isLightSquare = (file, rank) => {
@@ -31,14 +32,28 @@ const Board = () => {
   };
 
   const handleSquareClick = (square) => {
-    console.log(`Clicked square: ${square}`);
-    // For testing: click on e8 to trigger white pawn promotion
-    if (square === 'e8') {
-      triggerPromotion(square, true);
-    }
-    // For testing: click on e1 to trigger black pawn promotion
-    if (square === 'e1') {
-      triggerPromotion(square, false);
+    // If a piece is already selected, try to move it
+    if (selectedPiece) {
+      if (selectedPiece === square) {
+        // Clicking same square deselects
+        setSelectedPiece(null);
+      } else if (!pieces[square]) {
+        // Move to empty square
+        const newPieces = { ...pieces };
+        newPieces[square] = pieces[selectedPiece];
+        delete newPieces[selectedPiece];
+        setPieces(newPieces);
+        setSelectedPiece(null);
+        console.log(`Moved piece from ${selectedPiece} to ${square}`);
+      } else {
+        // Clicked occupied square - select that piece instead
+        setSelectedPiece(square);
+      }
+    } else {
+      // No piece selected, select the piece at this square (if any)
+      if (pieces[square]) {
+        setSelectedPiece(square);
+      }
     }
   };
 
@@ -83,7 +98,7 @@ const Board = () => {
               return (
                 <div
                   key={square}
-                  className={`square ${isLight ? 'light' : 'dark'}`}
+                  className={`square ${isLight ? 'light' : 'dark'} ${selectedPiece === square ? 'selected' : ''}`}
                   onClick={() => handleSquareClick(square)}
                 >
                   {piece && <span className="piece">{piece}</span>}
