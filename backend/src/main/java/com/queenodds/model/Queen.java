@@ -1,13 +1,15 @@
 package com.queenodds.model;
 
+import java.util.List;
+
 public class Queen extends Piece {
     public Queen(boolean isWhite, String position) {
         super(PieceType.QUEEN, isWhite, position);
     }
 
     @Override
-    public boolean isLegalMove(String fromPosition, String toPosition, Board board) {
+    public List<String> getLegalMoves(Board board) {
         // TODO: Implement queen movement (combination of rook and bishop: horizontal, vertical, diagonal)
-        return false;
+        return List.of();
     }
 }

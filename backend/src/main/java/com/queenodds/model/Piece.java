@@ -3,6 +3,7 @@ package com.queenodds.model;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
+import java.util.List;
 
 @Data
 @NoArgsConstructor
@@ -20,7 +21,7 @@ public abstract class Piece {
         this.hasMoved = false;
     }
 
-    public void moveTo(String newPosition) {
+    protected void moveTo(String newPosition) {
         this.position = newPosition;
         this.hasMoved = true;
     }
@@ -29,5 +30,5 @@ public abstract class Piece {
         this.position = null;
     }
 
-    public abstract boolean isLegalMove(String fromPosition, String toPosition, Board board);
+    public abstract List<String> getLegalMoves(Board board);
 }
