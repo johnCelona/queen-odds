@@ -1,0 +1,128 @@
+.board-container {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 100vh;
+  background-color: #2a2a2a;
+  padding: 20px;
+}
+
+.board {
+  display: grid;
+  grid-template-columns: 40px 1fr;
+  grid-template-rows: 1fr 40px;
+  gap: 0;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+}
+
+.rank-labels {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: center;
+  width: 40px;
+  padding: 5px 0;
+}
+
+.rank-label {
+  font-weight: bold;
+  font-size: 14px;
+  color: #f5deb3;
+  height: 60px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.board-grid {
+  display: grid;
+  grid-template-columns: repeat(8, 60px);
+  grid-template-rows: repeat(8, 60px);
+  gap: 0;
+}
+
+.square {
+  width: 60px;
+  height: 60px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  cursor: pointer;
+  position: relative;
+  transition: background-color 0.2s;
+}
+
+.square.light {
+  background-color: #f5deb3;
+}
+
+.square.dark {
+  background-color: #8b6f47;
+}
+
+.square:hover {
+  opacity: 0.9;
+}
+
+.piece {
+  font-size: 48px;
+  line-height: 1;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.file-labels {
+  grid-column: 2;
+  display: grid;
+  grid-template-columns: repeat(8, 60px);
+  gap: 0;
+}
+
+.file-label {
+  font-weight: bold;
+  font-size: 14px;
+  color: #f5deb3;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 40px;
+}
+
+.promotion-menu {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  background-color: rgba(0, 0, 0, 0.9);
+  padding: 15px;
+  border-radius: 8px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.8);
+  z-index: 100;
+  margin-bottom: 20px;
+}
+
+.promotion-options {
+  display: flex;
+  gap: 15px;
+}
+
+.promotion-piece {
+  background-color: #f5deb3;
+  border: 2px solid #8b6f47;
+  border-radius: 8px;
+  width: 60px;
+  height: 60px;
+  font-size: 40px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s;
+}
+
+.promotion-piece:hover {
+  background-color: #e8d4a8;
+  transform: scale(1.1);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+}
