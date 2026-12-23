@@ -233,17 +233,17 @@ public class Board {
     }
 
     public boolean isLegalMove(String fromPosition, String toPosition, boolean isWhiteMoving) {
-        // TODO: Determine if a move is legal
-        // 1. Check if piece exists at fromPosition
-        // 2. Check if it's the right color's turn
-        // 3. Get piece's legal moves using getLegalMoves()
-        // 4. Check if toPosition is in that list
-        // 5. Check if move leaves king in check
         Piece piece = getPieceAt(fromPosition);
         if (piece == null || piece.isWhite() != isWhiteMoving) {
             return false;
         }
 
+        // Check if piece is pinned (pinned pieces have no legal moves)
+        if (isPinned(piece, isWhiteMoving)) {
+            return false;
+        }
+
+        // Check if toPosition is in the piece's legal moves
         List<String> legalMoves = piece.getLegalMoves(this);
         return legalMoves.contains(toPosition);
     }
@@ -286,13 +286,9 @@ public class Board {
         List<String> allLegalMoves = new ArrayList<>();
 
         for (Piece piece : pieces.values()) {
-            // Only include pieces of the specified color
             if (piece.isWhite() == isWhite) {
-                // Check if piece is pinned
-                if (!isPinned(piece, isWhite)) {
-                    // Add all legal moves for this piece
-                    allLegalMoves.addAll(piece.getLegalMoves(this));
-                }
+                // Use getLegalMovesForPiece which handles pinning
+                allLegalMoves.addAll(getLegalMovesForPiece(piece));
             }
         }
 
