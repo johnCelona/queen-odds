@@ -37,9 +37,12 @@ public class Knight extends Piece {
             Coordinate destination = new Coordinate(newX, newY);
             if (destination.isValid()) {
                 String destNotation = destination.toNotation();
-                // TODO: Check if destination is empty or contains opponent piece
-                // TODO: Check if piece is pinned (cannot move if pinned)
-                legalMoves.add(destNotation);
+
+                // Can move if destination is empty or has opponent piece
+                if (board.isEmptySquare(destNotation) || board.isOpponentPiece(destNotation, this.isWhite())) {
+                    legalMoves.add(destNotation);
+                }
+                // Cannot move if own piece is there (filtered out)
             }
         }
 

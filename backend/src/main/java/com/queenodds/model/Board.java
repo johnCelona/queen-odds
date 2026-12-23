@@ -161,9 +161,60 @@ public class Board {
         // Clear board, set default, replay each move
     }
 
-    private Piece getPieceAt(String position) {
-        // TODO: Get piece at a given position (e.g., "e2")
+    public Piece getPieceAt(String position) {
+        // Get piece at a given position (e.g., "e2"), or null if empty
         return pieces.get(position);
+    }
+
+    public Move getLastMove() {
+        // Get the most recent move made (last in move history)
+        return currentMove;
+    }
+
+    public boolean isOwnPiece(String position, boolean isWhite) {
+        // Check if position has a piece of the same color
+        Piece piece = getPieceAt(position);
+        return piece != null && piece.isWhite() == isWhite;
+    }
+
+    public boolean isOpponentPiece(String position, boolean isWhite) {
+        // Check if position has an opponent's piece (capturable)
+        Piece piece = getPieceAt(position);
+        return piece != null && piece.isWhite() != isWhite;
+    }
+
+    public boolean isEmptySquare(String position) {
+        // Check if position is empty
+        return getPieceAt(position) == null;
+    }
+
+    public boolean isPathClear(String fromNotation, String toNotation) {
+        // Check if path between two squares is clear (for rook/bishop/queen)
+        // Returns false if any piece blocks the path (not including destination)
+        Coordinate from = Coordinate.fromNotation(fromNotation);
+        Coordinate to = Coordinate.fromNotation(toNotation);
+
+        if (from == null || to == null) {
+            return false;
+        }
+
+        int dx = Integer.compare(to.getX(), from.getX()); // -1, 0, or 1
+        int dy = Integer.compare(to.getY(), from.getY()); // -1, 0, or 1
+
+        // Move step by step from source toward destination (excluding both endpoints)
+        int x = from.getX() + dx;
+        int y = from.getY() + dy;
+
+        while (x != to.getX() || y != to.getY()) {
+            String checkSquare = new Coordinate(x, y).toNotation();
+            if (!isEmptySquare(checkSquare)) {
+                return false; // Path is blocked
+            }
+            x += dx;
+            y += dy;
+        }
+
+        return true; // Path is clear
     }
 
     private boolean canCapture(String fromPosition, String toPosition) {
@@ -175,12 +226,19 @@ public class Board {
         return false;
     }
 
-    private boolean isSquareAttacked(String position, boolean byWhite) {
-        // TODO: Determine if any opponent piece can capture on this square
-        // 1. Iterate through all opponent pieces
-        // 2. For each piece, check if it can capture this position (using canCapture)
-        // 3. If any piece can capture, return true
-        // 4. Used to check if king is in check
+    public boolean isSquareAttacked(String position, boolean byWhite) {
+        // Determine if any piece of a given color can attack this square
+        // 1. Iterate through all pieces of that color
+        // 2. For each piece, get its legal moves
+        // 3. If destination is in legal moves, square is attacked
+        for (Piece piece : pieces.values()) {
+            if (piece.isWhite() == byWhite && piece.getPosition() != null) {
+                List<String> moves = piece.getLegalMoves(this);
+                if (moves.contains(position)) {
+                    return true;
+                }
+            }
+        }
         return false;
     }
 
